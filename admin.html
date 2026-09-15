@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cromton Academy – User Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="author" content="Crompton Labs">
+<meta name="description" content="Internal admin for Cromton Academy (Crompton Labs). Not a public login page.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+  h1 { font-size: 1.6rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #64748b; margin-bottom: 28px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .toolbar input[type="text"] {
+    flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid #2d3748; background: #1a1f2e; color: #e2e8f0; font-size: 0.875rem; outline: none;
+  }
+  .toolbar input[type="text"]:focus { border-color: #4f8ef7; }
+  .btn {
+    padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 0.8rem; font-weight: 600; white-space: nowrap; transition: opacity .15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: #4f8ef7; color: #fff; }
+  .btn-success { background: #22c55e; color: #fff; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-outline { background: transparent; color: #94a3b8; border: 1px solid #2d3748; }
+  .btn-sm { padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .stat-card {
+    background: #1a1f2e; border: 1px solid #2d3748; border-radius: 10px;
+    padding: 12px 20px; min-width: 120px; text-align: center;
+  }
+  .stat-card .val { font-size: 1.5rem; font-weight: 700; color: #fff; }
+  .stat-card .lbl { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #2d3748; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  thead th {
+    background: #1a1f2e; padding: 11px 14px; text-align: left; font-weight: 600;
+    color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .05em;
+    border-bottom: 1px solid #2d3748; white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  thead th:hover { color: #e2e8f0; }
+  thead th.sorted-asc::after { content: ' ▲'; font-size: .65rem; }
+  thead th.sorted-desc::after { content: ' ▼'; font-size: .65rem; }
+  tbody tr { border-bottom: 1px solid #1e2533; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #151b29; }
+  td { padding: 10px 14px; vertical-align: middle; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 20px;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .badge-free { background: #1e293b; color: #94a3b8; }
+  .badge-basic { background: #1e3a5f; color: #60a5fa; }
+  .badge-pro { background: #14532d; color: #4ade80; }
+  .badge-enterprise { background: #3b0764; color: #c084fc; }
+  .badge-expired { background: #450a0a; color: #f87171; }
+  .email-cell { color: #7dd3fc; font-family: monospace; }
+  select.plan-select {
+    background: #1a1f2e; border: 1px solid #2d3748; color: #e2e8f0;
+    border-radius: 6px; padding: 3px 8px; font-size: 0.78rem; cursor: pointer;
+  }
+  .add-form-wrap {
+    background: #1a1f2e; border: 1px solid #2d3748; border-radius: 12px;
+    padding: 22px 24px; margin-bottom: 24px; display: none;
+  }
+  .add-form-wrap.open { display: block; }
+  .add-form-wrap h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: #fff; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .form-row label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; font-size: 0.78rem; color: #94a3b8; }
+  .form-row input, .form-row select {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid #2d3748;
+    background: #0f1117; color: #e2e8f0; font-size: 0.85rem; outline: none;
+  }
+  .form-row input:focus, .form-row select:focus { border-color: #4f8ef7; }
+  .form-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .error-msg { color: #f87171; font-size: 0.8rem; margin-top: 8px; display: none; }
+  .empty { text-align: center; padding: 60px 20px; color: #475569; }
+  #fbStatus {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid #2d3748; background: #1a1f2e; font-size: 0.78rem; color: #94a3b8;
+    margin-bottom: 20px; width: fit-content;
+  }
+  #fbStatus .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex-shrink: 0; }
+  #fbStatus.connected { border-color: #166534; background: #052e16; color: #4ade80; }
+  #fbStatus.connected .dot { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  #fbStatus.error { border-color: #7f1d1d; background: #1c0505; color: #f87171; }
+  #fbStatus.error .dot { background: #ef4444; }
+  #fbStatus.syncing { border-color: #1e3a5f; background: #0d1f38; color: #60a5fa; }
+  #fbStatus.syncing .dot { background: #3b82f6; animation: pulse .9s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.3; } }
+  #toast {
+    position: fixed; bottom: 28px; right: 28px; background: #1e2d3d; border: 1px solid #2d3748;
+    border-left: 4px solid #22c55e; border-radius: 10px; padding: 12px 18px; font-size: 0.84rem;
+    color: #e2e8f0; box-shadow: 0 8px 32px rgba(0,0,0,.5); z-index: 9999; display: none; max-width: 320px;
+  }
+  #toast.err { border-left-color: #ef4444; }
+  #loginGate {
+    max-width: 420px; margin: 48px auto; background: #1a1f2e; border: 1px solid #2d3748;
+    border-radius: 14px; padding: 28px 26px;
+  }
+  #loginGate h2 { font-size: 1.15rem; color: #fff; margin-bottom: 6px; }
+  #loginGate p { font-size: 0.82rem; color: #94a3b8; margin-bottom: 18px; line-height: 1.45; }
+  #loginGate label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 12px; }
+  #loginGate input {
+    width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid #2d3748; background: #0f1117; color: #e2e8f0; font-size: 0.9rem;
+  }
+  #adminApp { display: none; }
+  #adminApp.ready { display: block; }
+  .admin-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .admin-bar .who { font-size: 0.8rem; color: #94a3b8; }
+</style>
+</head>
+<body>
+
+<div id="loginGate">
+  <h2>Cromton Academy — Admin sign-in</h2>
+  <p>Internal admin for <strong>Crompton Labs</strong> staff only. Sign in with <strong>labs@cromptonapps.com</strong> or <strong>sanju@cromptonconcepts.com.au</strong>.</p>
+  <p style="font-size:0.75rem;color:#64748b;margin-top:-8px;">This is not a Google, Microsoft, bank, or government sign-in page. Firebase Auth is used only for Cromton Academy accounts.</p>
+  <label>Cromton Academy email
+    <input type="email" id="loginEmail" autocomplete="username" placeholder="labs@cromptonapps.com">
+  </label>
+  <label>Cromton Academy password
+    <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Password">
+  </label>
+  <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="adminSignIn()">Sign in</button>
+  <div class="error-msg" id="loginError" style="margin-top:12px;"></div>
+</div>
+
+<div id="adminApp">
+  <div class="admin-bar">
+    <div>
+      <h1>Cromton Academy — User Admin</h1>
+      <p class="subtitle" style="margin:0;">Firebase-backed user management · <span class="who" id="adminWho"></span></p>
+    </div>
+    <button class="btn btn-outline" onclick="adminSignOut()">Sign out</button>
+  </div>
+
+  <div id="fbStatus"><div class="dot"></div><span id="fbStatusText">Checking Firebase…</span></div>
+  <div class="stats" id="statsBar"></div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search by name, email, company…" oninput="renderTable()">
+    <button class="btn btn-primary" onclick="toggleAddForm()">+ Add User</button>
+    <button class="btn btn-success" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-outline" onclick="loadData()">↺ Refresh</button>
+  </div>
+
+  <div class="add-form-wrap" id="addFormWrap">
+    <h2>Add New User</h2>
+    <div class="form-row">
+      <label>Email (login key) *
+        <input type="email" id="af_email" placeholder="user@example.com">
+      </label>
+      <label>Full Name
+        <input type="text" id="af_name" placeholder="Jane Smith">
+      </label>
+      <label>Company
+        <input type="text" id="af_company" placeholder="Acme Corp">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Password *
+        <input type="text" id="af_password" placeholder="Min 6 characters">
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addUser()">Create User</button>
+      <button class="btn btn-outline" onclick="toggleAddForm()">Cancel</button>
+    </div>
+    <div class="error-msg" id="af_error"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="userTable">
+      <thead>
+        <tr>
+          <th onclick="sortBy('email')">Email</th>
+          <th onclick="sortBy('name')">Name</th>
+          <th onclick="sortBy('company')">Company</th>
+          <th onclick="sortBy('createdAt')">Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="5"><div class="empty">Sign in to load users…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="firebase-config-v2.js"></script>
+<script src="portal-admins.js"></script>
+<script src="user-sync.js"></script>
+<script src="auth-service.js"></script>
+
+<script>
+const STORAGE_USERS = 'cromton.users.v1';
+const SESSION_KEY = 'cromton.session.v1';
+const PULL_TIMEOUT_MS = 12000;
+
+let _users = {};
+let _sortCol = 'createdAt';
+let _sortDir = 'desc';
+
+const SimpleHash = {
+  hash(input) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return h.toString(16);
+  }
+};
+
+function isPortalAdminEmail(email) {
+  const e = String(email || '').toLowerCase().trim();
+  const allow = Array.isArray(window.PORTAL_ADMIN_EMAILS)
+    ? window.PORTAL_ADMIN_EMAILS.map(x => String(x).toLowerCase().trim())
+    : [];
+  return e === 'labs@cromptonapps.com' || allow.includes(e);
+}
+
+function getLocalUsers() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}'); }
+  catch { return {}; }
+}
+
+function getLocalSessionEmail() {
+  try {
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    return (session && (session.key || session.email) || '').toLowerCase().trim();
+  } catch {
+    return '';
+  }
+}
+
+function setLocalSession(email) {
+  if (!email) {
+    localStorage.removeItem(SESSION_KEY);
+    return;
+  }
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ key: email, email }));
+}
+
+function localAdminSignIn(email, password) {
+  if (!isPortalAdminEmail(email)) {
+    throw new Error('This account is not an admin.');
+  }
+  const users = getLocalUsers();
+  const user = users[email];
+  if (!user) {
+    throw new Error('No academy account found for this email. Sign in on the training portal first, then return here.');
+  }
+  if (!user.pwd || user.pwd !== SimpleHash.hash(password + ':' + email)) {
+    throw new Error('Incorrect password.');
+  }
+  user.isAdmin = true;
+  users[email] = user;
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+  setLocalSession(email);
+  return user;
+}
+
+function setFbStatus(state, text) {
+  const el = document.getElementById('fbStatus');
+  const tx = document.getElementById('fbStatusText');
+  if (!el || !tx) return;
+  el.className = state;
+  tx.textContent = text;
+}
+
+function showLoginGate(msg) {
+  document.getElementById('loginGate').style.display = 'block';
+  document.getElementById('adminApp').classList.remove('ready');
+  const el = document.getElementById('loginError');
+  if (msg) {
+    el.style.display = 'block';
+    el.textContent = msg;
+  } else {
+    el.style.display = 'none';
+    el.textContent = '';
+  }
+}
+
+function showAdminApp(email) {
+  document.getElementById('loginGate').style.display = 'none';
+  document.getElementById('adminApp').classList.add('ready');
+  document.getElementById('adminWho').textContent = email || '';
+}
+
+async function waitForAuthUser(ms = 8000) {
+  if (!(window.PTAuth && PTAuth.isEnabled())) return null;
+  await PTAuth.ready();
+  const existing = PTAuth.currentFirebaseUser && PTAuth.currentFirebaseUser();
+  if (existing && existing.email) return existing;
+  return new Promise((resolve) => {
+    const auth = firebase.auth();
+    const timer = setTimeout(() => { unsub(); resolve(null); }, ms);
+    const unsub = auth.onAuthStateChanged((user) => {
+      if (user && user.email) {
+        clearTimeout(timer);
+        unsub();
+        resolve(user);
+      }
+    });
+  });
+}
+
+async function adminSignIn() {
+  const err = document.getElementById('loginError');
+  err.style.display = 'none';
+  const email = (document.getElementById('loginEmail').value || '').trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value || '';
+  try {
+    if (!email || !email.includes('@')) throw new Error('Enter the admin email address.');
+    if (!password) throw new Error('Enter your password.');
+    if (!isPortalAdminEmail(email)) throw new Error('This account is not an admin.');
+
+    if (window.PTAuth) await PTAuth.ready();
+    if (window.PTAuth && PTAuth.isEnabled()) {
+      try {
+        const profile = await PTAuth.signIn(email, password);
+        if (!isPortalAdminEmail(profile && profile.email)) {
+          await PTAuth.signOut();
+          throw new Error('This account is not an admin.');
+        }
+        showAdminApp(profile.email);
+        await loadData();
+        return;
+      } catch (cloudErr) {
+        // Cloud auth is optional — fall through to the local academy account.
+        if (!window.PT_AUTH_LOCAL_ONLY && !/not ready|unavailable|network/i.test(String(cloudErr.message || ''))) {
+          // Still try local if the Firebase user simply does not exist yet.
+          try {
+            localAdminSignIn(email, password);
+            showAdminApp(email);
+            await loadData();
+            return;
+          } catch (_) {
+            throw cloudErr;
+          }
+        }
+      }
+    }
+
+    localAdminSignIn(email, password);
+    showAdminApp(email);
+    await loadData();
+  } catch (e) {
+    err.style.display = 'block';
+    err.textContent = e.message || 'Sign-in failed.';
+  }
+}
+
+async function adminSignOut() {
+  if (window.PTAuth) await PTAuth.signOut();
+  setLocalSession(null);
+  showLoginGate();
+}
+
+async function loadData() {
+  let adminEmail = '';
+  if (window.PTAuth && PTAuth.isEnabled()) {
+    const fbUser = await waitForAuthUser();
+    if (fbUser && isPortalAdminEmail(fbUser.email)) adminEmail = fbUser.email.toLowerCase().trim();
+  }
+  if (!adminEmail) {
+    const localEmail = getLocalSessionEmail();
+    if (isPortalAdminEmail(localEmail)) adminEmail = localEmail;
+  }
+  if (!adminEmail) {
+    setFbStatus('error', 'Sign in required');
+    showLoginGate();
+    return;
+  }
+  showAdminApp(adminEmail);
+
+  if (!(window.PTSync && PTSync.isEnabled())) {
+    setFbStatus('connected', 'Local academy accounts');
+    try { _users = JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}'); } catch { _users = {}; }
+    renderStats();
+    renderTable();
+    return;
+  }
+
+  setFbStatus('syncing', 'Syncing with Firebase…');
+  try {
+    const ok = await Promise.race([
+      PTSync.pullAll(),
+      new Promise(resolve => setTimeout(() => resolve(null), PULL_TIMEOUT_MS))
+    ]);
+    if (ok) {
+      const meta = (PTSync.getLastPullMeta && PTSync.getLastPullMeta()) || null;
+      const remoteCount = meta && typeof meta.remoteCount === 'number' ? meta.remoteCount : null;
+      setFbStatus('connected', remoteCount === null
+        ? 'Firebase — synced ✓'
+        : `Firebase — synced (${remoteCount} cloud users) ✓`);
+    } else {
+      const meta = (PTSync.getLastPullMeta && PTSync.getLastPullMeta()) || {};
+      const reason = meta.error || (meta.timedOut ? 'timed out' : 'failed');
+      setFbStatus('error', `Firebase ${reason} — showing local data`);
+      toast('Firebase sync issue: ' + reason, false);
+    }
+  } catch (err) {
+    setFbStatus('error', 'Firebase error — ' + (err.message || 'unknown'));
+    toast('Firebase error: ' + (err.message || 'unknown'), false);
+  }
+
+  try { _users = JSON.parse(localStorage.getItem(STORAGE_USERS) || '{}'); }
+  catch { _users = {}; }
+  Object.keys(_users).forEach(k => {
+    if (_users[k]) {
+      delete _users[k].pwd;
+      delete _users[k].password;
+    }
+  });
+  renderStats();
+  renderTable();
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(_users));
+  renderStats();
+  renderTable();
+}
+
+function renderStats() {
+  const all = Object.values(_users).filter(u => !u.deleted);
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card"><div class="val">${all.length}</div><div class="lbl">Total Users</div></div>
+  `;
+}
+
+function sortBy(col) {
+  if (_sortCol === col) { _sortDir = _sortDir === 'asc' ? 'desc' : 'asc'; }
+  else { _sortCol = col; _sortDir = 'asc'; }
+  renderTable();
+}
+
+function renderTable() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  let rows = Object.entries(_users)
+    .map(([key, u]) => ({ key, ...u }))
+    .filter(u => !u.deleted);
+
+  if (q) rows = rows.filter(u =>
+    (u.email || '').toLowerCase().includes(q) ||
+    (u.name || '').toLowerCase().includes(q) ||
+    (u.company || '').toLowerCase().includes(q)
+  );
+
+  rows.sort((a, b) => {
+    let av = a[_sortCol] ?? '', bv = b[_sortCol] ?? '';
+    if (typeof av === 'number' && typeof bv === 'number') return _sortDir === 'asc' ? av - bv : bv - av;
+    av = String(av).toLowerCase(); bv = String(bv).toLowerCase();
+    return _sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted-asc', 'sorted-desc'));
+  const ths = [...document.querySelectorAll('thead th')];
+  const colMap = ['email', 'name', 'company', 'createdAt'];
+  const idx = colMap.indexOf(_sortCol);
+  if (idx >= 0) ths[idx].classList.add(_sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+
+  const tbody = document.getElementById('tableBody');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty">No users found.</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(u => {
+    const created = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-AU') : '—';
+    const adminMark = isPortalAdminEmail(u.email || u.key)
+      ? ' <span class="badge badge-enterprise">admin</span>'
+      : '';
+    return `<tr>
+      <td class="email-cell">${esc(u.email || u.key)}${adminMark}</td>
+      <td>${esc(u.name || '—')}</td>
+      <td>${esc(u.company || '—')}</td>
+      <td>${created}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteUser('${esc(u.key)}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function deleteUser(key) {
+  const u = _users[key];
+  if (!u) return;
+  const label = u.email || key;
+  if (!confirm(`Delete user profile "${label}"?`)) return;
+  const archived = { ...u, deleted: true, deletedAt: Date.now() };
+  const main = { ...u, deleted: true, deletedAt: Date.now() };
+  delete _users[key];
+  saveData();
+  if (window.PTSync && PTSync.isEnabled()) {
+    PTSync.deleteUser(key, main, archived).catch(() => {});
+  }
+  toast(`Deleted ${label}`, false);
+}
+
+function toggleAddForm() {
+  const wrap = document.getElementById('addFormWrap');
+  wrap.classList.toggle('open');
+  if (wrap.classList.contains('open')) document.getElementById('af_email').focus();
+}
+
+async function addUser() {
+  const email = (document.getElementById('af_email').value || '').toLowerCase().trim();
+  const name = (document.getElementById('af_name').value || '').trim();
+  const company = (document.getElementById('af_company').value || '').trim();
+  const password = (document.getElementById('af_password').value || '').trim();
+  const errEl = document.getElementById('af_error');
+  errEl.style.display = 'none';
+
+  if (!email || !email.includes('@')) return showErr('Please enter a valid email address.');
+  if (!password || password.length < 6) return showErr('Password must be at least 6 characters.');
+  if (_users[email]) return showErr('An account with this email already exists.');
+
+  try {
+    const profile = {
+      email,
+      username: email.split('@')[0],
+      name: name || email.split('@')[0],
+      company,
+      pwd: SimpleHash.hash(password + ':' + email),
+      plan: 'full',
+      isAdmin: isPortalAdminEmail(email),
+      createdAt: Date.now(),
+      expiresAt: null
+    };
+    if (window.PTAuth && PTAuth.isEnabled()) {
+      const cloud = await PTAuth.createUserAsAdmin(email, password, {
+        name: profile.name,
+        company,
+        plan: 'full',
+        isAdmin: profile.isAdmin
+      });
+      Object.assign(profile, cloud, { pwd: profile.pwd });
+    }
+    _users[email] = profile;
+    saveData();
+    toast(`User "${email}" created.`);
+    ['af_email', 'af_name', 'af_company', 'af_password'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    toggleAddForm();
+  } catch (e) {
+    showErr(e.message || 'Could not create user.');
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('af_error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function exportCSV() {
+  const rows = Object.entries(_users)
+    .filter(([, u]) => !u.deleted)
+    .map(([key, u]) => [
+      u.email || key,
+      u.name || '',
+      u.company || '',
+      isPortalAdminEmail(u.email || key) ? 'admin' : '',
+      u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-AU') : ''
+    ]);
+  const csv = [
+    ['Email', 'Name', 'Company', 'Role', 'Created'],
+    ...rows
+  ].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cromton-users-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('CSV exported.');
+}
+
+let _toastTimer;
+function toast(msg, success = true) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = success ? '' : 'err';
+  el.style.display = 'block';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.style.display = 'none', 3000);
+}
+
+window.addEventListener('load', async () => {
+  if (window.PTAuth) await PTAuth.ready();
+  const user = await waitForAuthUser(2500);
+  const localEmail = getLocalSessionEmail();
+  if (user && isPortalAdminEmail(user.email)) {
+    showAdminApp(user.email);
+    await loadData();
+  } else if (isPortalAdminEmail(localEmail)) {
+    showAdminApp(localEmail);
+    await loadData();
+  } else {
+    showLoginGate();
+  }
+});
+</script>
+</body>
+</html>
