@@ -1,0 +1,4 @@
+# Allow crawlers to fetch pages so they can see the noindex tag.
+# Blocking the site here can leave a known URL listed without the noindex being read.
+User-agent: *
+Disallow:
