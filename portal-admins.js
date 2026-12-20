@@ -3,6 +3,6 @@
  * No passwords here. Deployed with the app.
  */
 window.PORTAL_ADMIN_EMAILS = [
-  'labs@cromptonapps.com',
+  'admin@cromptonapps.com',
   'sanju@cromptonconcepts.com.au'
 ];
